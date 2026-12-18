@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>발표 타이머 · AI 스터디</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="timer.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> AI 스터디</div>
+      <button class="theme-button" id="theme-button" type="button"><span class="theme-icon" aria-hidden="true">☾</span><span id="theme-label">다크 모드</span></button>
+    </header>
+
+    <main>
+      <div class="intro">
+        <h1>발표 타이머<span>.</span></h1>
+        <p>발표 시간을 설정하고 타이머를 시작하세요.</p>
+      </div>
+
+      <div class="workspace">
+        <section class="timer-panel" aria-label="발표 타이머">
+          <div class="panel-top">
+            <span class="panel-caption">남은 시간</span>
+            <span class="status" id="status" role="status" aria-atomic="true">발표 대기</span>
+          </div>
+          <div class="dial-wrap">
+            <div class="dial" id="dial" aria-hidden="true"></div>
+            <div class="dial-content">
+              <span class="time" id="time" role="timer" aria-label="7분 0초 남음">07:00</span>
+              <span class="duration" id="duration">설정 시간 7분</span>
+            </div>
+          </div>
+          <div class="timer-actions">
+            <button class="start-button" id="start" type="button"><span class="action-icon play-icon" aria-hidden="true"></span><span id="start-label">시작</span></button>
+            <button class="pause-button" id="pause" type="button" disabled><span class="action-icon pause-icon" aria-hidden="true"></span>일시 정지</button>
+            <button class="reset-button" id="reset" type="button" disabled><span class="action-icon reset-icon" aria-hidden="true">↺</span>초기화</button>
+          </div>
+        </section>
+
+        <section class="settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">시간 설정</h2>
+          <div class="settings-label" id="presets-label">프리셋</div>
+          <div class="presets" role="group" aria-labelledby="presets-label">
+            <button type="button" data-seconds="300" aria-pressed="false"><span><strong>5</strong>분</span><span class="selection" aria-hidden="true"></span></button>
+            <button type="button" data-seconds="420" aria-pressed="true"><span><strong>7</strong>분</span><span class="selection" aria-hidden="true"></span></button>
+            <button type="button" data-seconds="600" aria-pressed="false"><span><strong>10</strong>분</span><span class="selection" aria-hidden="true"></span></button>
+          </div>
+
+          <form id="custom-form" novalidate>
+            <div class="settings-label" id="custom-label">사용자 지정</div>
+            <div class="custom-fields" role="group" aria-labelledby="custom-label">
+              <label class="field"><input id="minutes" type="number" min="0" max="99" step="1" inputmode="numeric" value="7" aria-describedby="custom-error"><span>분</span></label>
+              <label class="field"><input id="seconds" type="number" min="0" max="59" step="1" inputmode="numeric" value="0" aria-describedby="custom-error"><span>초</span></label>
+              <button class="apply-button" type="submit">적용</button>
+            </div>
+            <p class="form-error" id="custom-error" role="alert"></p>
+          </form>
+        </section>
+      </div>
+      <footer class="notes" aria-label="타이머 알림 안내">
+        <span><i class="note-dot" aria-hidden="true"></i>종료 1분 전 화면 경고</span>
+        <span><i class="note-sound" aria-hidden="true">♫</i>시간 종료 시 알림음</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
