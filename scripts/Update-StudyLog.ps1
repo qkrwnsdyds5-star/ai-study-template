@@ -2,7 +2,8 @@
 param(
     [string[]]$SessionsPath,
     [switch]$Preview,
-    [switch]$RenderOnly
+    [switch]$RenderOnly,
+    [switch]$TaskSummaryOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,10 @@ $notesPath = Join-Path $study 'NOTES.md'
 $presentationPath = Join-Path $study 'PRESENTATION.local.md'
 $casesPath = Join-Path $study 'CASES.local.md'
 foreach ($path in @($statePath, $maskPath, $notesPath, $presentationPath, $casesPath)) { Assert-LocalStudyPath $root $path }
+if ($TaskSummaryOnly) {
+    if ($RenderOnly -or $Preview -or $SessionsPath) { throw 'Use -TaskSummaryOnly alone.' }
+    $RenderOnly = $true
+}
 if ($RenderOnly -and ($Preview -or $SessionsPath)) { throw '-RenderOnly는 저장된 상태만 사용합니다.' }
 if ($RenderOnly -and -not [IO.File]::Exists($statePath)) { throw '먼저 로그를 수집하세요.' }
 
@@ -33,9 +38,14 @@ try {
     if ([IO.File]::Exists($maskPath)) {
         $script:literalMasks = @([IO.File]::ReadAllLines($maskPath) | Where-Object { $_.Length -ge 2 } | Sort-Object Length -Descending)
     }
+    $installation = Get-StudyInstallation $root
     $archive = @{ version = 1; sessions = @{} }
+    if ($installation) { $archive.projectId = $installation.projectId }
     if ([IO.File]::Exists($statePath)) {
         $archive = Read-StudyJson ([IO.File]::ReadAllText($statePath))
+        if ($archive.projectId -ne $installation.projectId) {
+            throw 'Project identity mismatch. Existing archive was not imported.'
+        }
         if ($archive.version -ne 1 -or $archive.sessions -isnot [Collections.IDictionary]) {
             throw '보관 파일 형식을 읽을 수 없습니다. 기존 파일을 보존했습니다.'
         }
@@ -91,6 +101,9 @@ try {
     $summary = Get-StudyUsage $archive
     $snapshot = if ($RenderOnly) { $archive.snapshot } else {
         @{ cutoff = $cutoff.ToString('o'); matched = $matched; skipped = $skipped; incomplete = $incomplete; fixture = $PSBoundParameters.ContainsKey('SessionsPath') }
+    }
+    if ($TaskSummaryOnly) {
+        return (Get-StudyTasks $summary (Get-StudyPresentation $presentationPath) $records $snapshot).summary
     }
     $counts = [ordered]@{
         Cutoff = $snapshot.cutoff

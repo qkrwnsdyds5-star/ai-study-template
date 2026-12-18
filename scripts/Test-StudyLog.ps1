@@ -155,6 +155,34 @@ try {
         $oldState -ceq [IO.File]::ReadAllText((Join-Path $reportDir 'state.local.json')) -and
         [IO.File]::ReadAllText($cases).Contains('가상 분류 검토') -and
         [IO.File]::ReadAllText((Join-Path $reportDir 'FAILURES.md')).Contains('후속 기능 추가는 새 요구')) '범위별 토큰·비용·검토 근거 반영, 겹치는 턴 제외 및 원본 재수집 없는 렌더링'
+    $summary = & $collector -TaskSummaryOnly
+    $table = [regex]::Match($report, '(?s)### 작업별 관측 토큰.*?전체 관측 \| 37 \|').Value
+    Assert-Test ($summary.development -eq 30 -and $summary.other -eq 7 -and $summary.total -eq 37 -and
+        $null -eq $summary.notion -and $table -and $costs.Contains($table) -and
+        [IO.File]::ReadAllText("$reportDir/WORK_LOG.md").Contains($table) -and
+        $oldState -ceq [IO.File]::ReadAllText("$reportDir/state.local.json") -and
+        (ConvertTo-Json $summary) -notmatch 'fixture|[a-f0-9]{12}/') '공통 작업별 표, 구형 누계 분리와 읽기 전용 요약'
+    . "$PSScriptRoot/StudyLog.Report.ps1"
+    $turns = @{}
+    $questions = @('기존 AI 스터디 자동화 시스템 적용해 줘.', '개발', 'AI 스터디 보고서 정리해 줘.',
+        'Notion 포트폴리오 만들어 줘.', 'AI 스터디 발표 자료 만들어 줘.', '발표와 보고서 만들어 줘.',
+        'Notion 포트폴리오 만들어 줘.', 'AI 스터디 발표 자료 만들어 줘.', '관리 도구 수정')
+    $prompts = @(for ($i=1; $i -le 9; $i++) {
+        $turn = '{0:d12}' -f $i
+        $turns["aabbccddeeff/$turn"] = @{values=(New-FixtureUsage $i); responses=1}
+        @{kind='prompt';session='aabbccddeeff';turn=$turn;text=$questions[$i-1]}
+    })
+    $prompts += $prompts[7]
+    $map = @{
+        '발표 대상 턴'='aabbccddeeff/000000000002'
+        '보고서 턴'="aabbccddeeff/000000000002`naabbccddeeff/000000000007"
+        'Notion 턴'='aabbccddeeff/000000000007'
+        '설치·유지보수 턴'="aabbccddeeff/000000000009`naabbccddeeff/000000000009"
+    }
+    $tasks = Get-StudyTasks @{turns=$turns; values=@{total_tokens=45}} $map $prompts @{cutoff=$now}
+    $s = $tasks.summary
+    Assert-Test ($s.setup -eq 10 -and $s.development -eq 2 -and $s.report -eq 3 -and $s.notion -eq 4 -and
+        $s.presentation -eq 5 -and $s.other -eq 21 -and $tasks.details.Count -eq 9 -and $s.cutoff -eq (Format-StudyTime $now)) '다섯 작업 분류, 기존 개발 우선, 중복·충돌·복합 요청과 기준 시각'
     if ($RealLogs) {
         $real = & "$PSScriptRoot/Update-StudyLog.ps1" -Preview
         Assert-Test ($real.MatchedLogs -gt 0 -and $real.Prompts -gt 0 -and $real.Tools -gt 0 -and $real.Models -gt 0 -and $real.CountedResponses -gt 0) '실제 로컬 세션에서 프롬프트·도구·모델·응답별 토큰 추출'

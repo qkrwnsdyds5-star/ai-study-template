@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>AI Study</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f6f8fc;--ink:#102143;--muted:#465974;--accent:#1452d4;--night:#0b1c3b;--light:#72efd4;--radius:0px;--nav:58px;--pad:5cqw;--mono:Consolas,monospace}
+body[data-theme=editorial]{--paper:#fbf8ef;--ink:#29271f;--muted:#655942;--accent:#a43720;--night:#37281e;--light:#ffc988;--pad:6cqw}
+body[data-theme=editorial] h1,body[data-theme=editorial] blockquote{font-family:Georgia,"Batang","AppleMyungjo",serif;font-weight:600}
+body[data-theme=dark]{--paper:#101820;--ink:#f7f8ff;--muted:#b9c9d9;--accent:#63f4c5;--night:#050c14;--light:#88d6ff}
+body[data-theme=dark] .page{background-image:radial-gradient(#879da01a 1px,transparent 1px);background-size:1.6cqw 1.6cqw}
+body[data-theme=product]{--paper:#f6f3ff;--ink:#201637;--muted:#635972;--accent:#662fc4;--night:#2c1648;--light:#ffcd90;--radius:1.6cqw}
+body[data-theme=product] .evidence .body{grid-template-columns:32fr 68fr}
+body{margin:0;background:#080e19;color:#f6f8fc;font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{height:calc(100vh - var(--nav));height:calc(100dvh - var(--nav));display:grid;place-items:center}
+#deck{width:min(100vw,calc((100vh - var(--nav))*16/9));width:min(100vw,calc((100dvh - var(--nav))*16/9));container-type:inline-size}
+.page{display:none;position:relative;width:100%;aspect-ratio:16/9;padding:3.2cqw var(--pad) 2.7cqw;background:var(--paper);color:var(--ink);flex-direction:column}
+.page.active{display:flex}
+.inverse{--ink:#fff;--muted:#bdcde3;--paper:var(--night);--accent:var(--light)}
+header,footer,nav{display:flex;justify-content:space-between;align-items:center}
+header{font:700 1.24cqw/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+header span:first-child{display:flex;align-items:center;gap:.9cqw}
+header span:first-child:before{content:"";width:1.45cqw;height:1.45cqw;background:linear-gradient(90deg,currentColor 21%,transparent 21% 39%,currentColor 39% 60%,transparent 60% 78%,currentColor 78%);transform:skew(-16deg)}
+header span+span{color:var(--muted);letter-spacing:.03em}
+h1,h2,p,blockquote,figure{margin:0;white-space:pre-line}
+h1{font-size:3.85cqw;line-height:1.22;letter-spacing:-.062em;margin:3.2cqw 0 0;font-weight:750}
+h2{font-size:2.26cqw;line-height:1.35;letter-spacing:-.045em}
+p,blockquote{font-size:1.9cqw;line-height:1.55;letter-spacing:-.035em}
+p{color:var(--muted)}
+.intro{margin-top:1.2cqw}
+.body{flex:1;display:grid;align-items:center;gap:3.4cqw;min-height:0}
+footer{border-top:1px solid color-mix(in srgb,var(--ink) 24%,transparent);padding-top:1.15cqw;font-size:1.29cqw;line-height:1.35;letter-spacing:-.01em;color:var(--muted);min-height:2.9cqw}
+footer b{font:700 1.36cqw var(--mono);color:var(--accent);margin-left:1cqw;white-space:nowrap;flex:none}
+.cover .body,.closing .body{grid-template-columns:55fr 45fr;gap:1cqw}
+.cover h1,.closing h1{font-size:4.65cqw;line-height:1.22;margin:0}
+.cover .intro,.closing .intro{font-size:2cqw;margin-top:2.6cqw}
+.art{width:100%;max-height:39cqw;color:var(--accent);display:block}
+.steps .body,.compare .body{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2.65cqw}
+.rows{display:grid;gap:2.6cqw}
+.usage .rows{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.usage h2{font-size:1.75cqw;color:var(--muted)}
+.usage .entry p{font:700 2.65cqw/1.2 var(--mono);color:var(--ink)}
+.steps .rows,.compare .rows{grid-auto-flow:column;grid-auto-columns:1fr}
+.entry{border-top:.18cqw solid var(--accent);padding-top:1.35cqw}
+.entry p{margin-top:.85cqw}
+.index{display:block;color:var(--accent);font:bold 1.58cqw var(--mono);margin-bottom:1.1cqw}
+.compare .entry{border-top:1px solid var(--muted)}
+.compare h2{font-size:2.9cqw;color:var(--accent)}
+blockquote{font-weight:600;padding-left:1.6cqw;border-left:.32cqw solid var(--accent);color:var(--ink);font-size:2.08cqw}
+.evidence .body{grid-template-columns:37fr 63fr;gap:3cqw}
+.evidence .rows,.metric .rows,.closing .rows{gap:1.55cqw}
+.evidence .entry,.metric .entry,.closing .entry{border:0;padding:0}
+.evidence h2,.metric h2,.closing h2{color:var(--accent);font-size:2cqw}
+.evidence .entry p,.metric .entry p,.closing .entry p{margin-top:.4cqw;font-size:1.75cqw}
+.evidence blockquote{margin-bottom:1.8cqw;font-size:1.92cqw}
+figure{text-align:center}
+figure img{cursor:zoom-in}
+dialog{max-width:98vw;max-height:96dvh;border:0;background:#101928;color:white;padding:10px;text-align:right}
+dialog::backdrop{background:#060b16e8}
+dialog img{width:92vw;height:calc(94dvh - 70px);max-height:none;cursor:zoom-out}
+img{max-width:100%;max-height:31.5cqw;display:block;margin:auto;object-fit:contain;border-radius:var(--radius);box-shadow:0 .4cqw 1.4cqw #071b381c}
+figcaption{font-size:1.22cqw;color:var(--muted);margin-top:.82cqw}
+.gallery .body{display:flex;gap:1.7cqw}
+.gallery figure{flex:1;min-width:0}
+.gallery figure.portrait{flex:.39}
+.gallery img{height:26cqw;width:100%;box-shadow:none;filter:drop-shadow(0 .4cqw .6cqw #071b381c)}
+.gallery figcaption{font-size:1.47cqw;font-weight:650;color:var(--ink);margin-top:1.3cqw}
+.breakdown .body{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:2.1cqw}
+.summary{display:flex;align-items:center;gap:3cqw}
+.summary .value{font-size:5cqw}
+.summary p{font-size:1.65cqw}
+.bar{display:flex;height:3.5cqw}
+.bar span{background:var(--series)}
+.legend{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:2cqw}
+.legend h2{font-size:1.65cqw}
+.legend h2:before{content:"";display:inline-block;width:1cqw;height:1cqw;background:var(--series);margin-right:.65cqw}
+.legend p{font-size:2.2cqw;line-height:1.3;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;margin-top:.55cqw}
+.legend small{color:var(--muted);font-weight:500;font-size:1.55cqw;margin-left:.9cqw}
+.legend>div:nth-child(1),.bar span:nth-child(1){--series:var(--accent)}
+.legend>div:nth-child(2),.bar span:nth-child(2){--series:#0cae94}
+.legend>div:nth-child(3),.bar span:nth-child(3){--series:#8598b9}
+.legend>div:nth-child(4),.bar span:nth-child(4){--series:#dd8b34}
+.metric .body{grid-template-columns:53fr 47fr}
+.value{font:700 6.85cqw/1.2 "Segoe UI",sans-serif;letter-spacing:-.055em;color:var(--accent);font-variant-numeric:tabular-nums}
+.metric .rows,.closing .rows{padding-left:3.2cqw;border-left:1px solid var(--muted)}
+.metric .rows h2{font-size:2.3cqw}
+.metric .caption{font-size:1.75cqw;margin-top:.8cqw}
+nav{height:var(--nav);background:#101928;padding:0 max(10px,3vw);gap:1vw;position:relative}
+progress{position:absolute;left:0;top:0;width:100%;height:4px;appearance:none;border:0;background:#34415b;color:#75efd1}
+progress::-webkit-progress-bar{background:#34415b}
+progress::-webkit-progress-value{background:#75efd1}
+progress::-moz-progress-bar{background:#75efd1}
+button{font-weight:600;font-family:inherit;font-size:15px;border:0;background:transparent;color:inherit;padding:0 13px;min-height:43px;min-width:42px;cursor:pointer;border-radius:6px;white-space:nowrap}
+button:hover,button[aria-pressed=true]{background:#263655}
+button:disabled{opacity:.34;cursor:default}
+button:focus-visible{outline:2px solid #75efd1}
+#pos,#time{font:600 15px var(--mono);white-space:nowrap}
+#time{color:#b8cadf}
+.group{display:flex;align-items:center;gap:1vw}
+aside{position:fixed;bottom:var(--nav);right:0;width:min(100%,620px);max-height:60dvh;overflow:auto;padding:24px;background:#142139;color:#fff;box-shadow:0 0 3em #040e2438;border-top:3px solid #75efd1;z-index:2}
+aside p{color:#fff;font-size:19px;line-height:1.65;margin-top:12px}
+aside strong{font-size:16px;color:#75efd1}
+#message{position:fixed;bottom:70px;left:1rem;background:#18283b;color:#fff}
+@media screen and (max-width:760px){
+:root{--nav:50px}
+button{font-size:13px;padding:0 7px}
+#pos,#time{font-size:13px}
+nav{padding:0 6px}
+.long{display:none}
+}
+@media screen and (max-width:500px){#time{display:none}}
+@media screen and (max-aspect-ratio:4/5){
+main{display:block;overflow:auto;background:var(--night)}
+#deck{width:100%}
+.page{aspect-ratio:auto;min-height:calc(100dvh - var(--nav));padding:7vw 6vw}
+header,header span+span,footer,footer b,figcaption{font-size:3.25vw}
+header{letter-spacing:0}
+header span:first-child:before{width:3vw;height:3vw}
+.body,.cover .body,.evidence .body,.metric .body,.closing .body,body[data-theme=product] .evidence .body{display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:6vw 0;gap:5vw}
+h1,.cover h1,.closing h1{font-size:7.7vw;margin-top:6vw}
+p,.cover .intro,.closing .intro,.entry p,.evidence .entry p,.metric .entry p,.closing .entry p,.metric .caption,blockquote,.evidence blockquote{font-size:4.4vw}
+.rows,.steps .rows,.compare .rows,.evidence .rows,.metric .rows,.closing .rows{grid-auto-flow:row;gap:4vw}
+.usage .rows{grid-template-columns:1fr}
+.usage h2{font-size:4.4vw}
+.usage .entry p{font-size:6.2vw}
+.entry{padding-top:2vw}
+h2,.compare h2,.evidence h2,.metric h2,.closing h2,.metric .rows h2{font-size:5.1vw}
+.index{display:none}
+.value{font-size:13vw}
+.art{max-height:65vw}
+img{max-height:65vw}
+.gallery figure,.gallery figure.portrait{flex:none}
+.gallery .body{gap:5vw}
+.gallery img{height:auto;max-height:62vw}
+.gallery .portrait img{max-height:86vw}
+.gallery figcaption,.legend small{font-size:4vw}
+.gallery .body:has(.portrait:nth-child(2):nth-last-child(2)){
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+  align-content:center;align-items:center;gap:5vw 3vw
+}
+.gallery .body:has(.portrait:nth-child(2):nth-last-child(2)) .portrait{grid-column:2;grid-row:1 / 3}
+.gallery .body:has(.portrait:nth-child(2):nth-last-child(2)) figcaption{font-size:3.5vw}
+.summary{display:block}
+.summary .value{font-size:12vw}
+.summary p,.legend h2{font-size:4.4vw}
+.legend p{font-size:6.2vw}
+.legend small{margin-left:3vw}
+.legend h2:before{width:3vw;height:3vw;margin-right:2vw}
+.bar{height:7vw}
+.legend{grid-auto-flow:row;gap:4vw}
+.breakdown .body{gap:6vw}
+footer{padding-top:3vw}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body,main{display:block;height:auto;background:white}
+#deck{width:1280px}
+.page{display:flex;width:1280px;height:720px;break-inside:avoid;break-after:page}
+.page:last-child{break-after:auto}
+nav,aside,#message,dialog{display:none!important}
+}
+</style>
+</head>
+<body>
+<main><div id="deck"></div></main>
+<nav aria-label="발표 조작">
+<progress aria-label="진행률" id="progress"></progress>
+<div class="group"><button id="prev" aria-label="이전 슬라이드">← 이전</button><span id="pos" aria-live="polite"></span><button id="next" aria-label="다음 슬라이드">다음 →</button></div>
+<span id="time"></span>
+<div class="group"><button id="notes" aria-controls="panel" aria-pressed="false"><span class="long">발표자 </span>노트<span class="long"> (N)</span></button><button id="full" aria-pressed="false">전체 화면</button></div>
+</nav>
+<aside id="panel" hidden><strong></strong><p></p></aside><div id="message" role="status"></div>
+<dialog aria-label="화면 확대"><button>닫기 ×</button><img alt=""></dialog>
+<template id="drawing">
+<svg class="art" viewBox="0 0 480 455" aria-hidden="true">
+<defs>
+<pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.35" fill="currentColor" opacity=".52"/></pattern>
+<g id="plate"><path d="M40 144 230 34 440 155 250 265Z" stroke="currentColor" stroke-width="2" fill="var(--night)"/></g>
+</defs>
+<rect x="4" y="8" width="472" height="439" fill="url(#grid)"/>
+<g stroke="currentColor" opacity=".7" stroke-dasharray="5 6"><path d="M40 144V324M440 155V335M250 265V445M230 34V214"/></g>
+<use href="#plate" y="165"/>
+<use href="#plate" y="148"/>
+<use href="#plate" y="90"/>
+<g stroke="currentColor" fill="none" stroke-width="5"><path d="m129 253 95 55 120-69"/><circle cx="224" cy="308" r="7" fill="currentColor"/></g>
+<use href="#plate"/>
+<path d="M40 144 230 34 440 155 250 265Z" fill="currentColor" opacity=".98"/>
+<g transform="matrix(.866 .5 -.866 .5 227 63)" fill="var(--night)">
+<rect width="64" height="14"/><rect y="40" width="169" height="6"/><rect y="57" width="115" height="6"/>
+<rect y="96" width="92" height="7"/><rect y="114" width="76" height="7"/><rect y="132" width="102" height="7"/>
+<circle cx="158" cy="118" r="32"/><path d="m142 118 11 11 22-23" stroke="var(--light)" stroke-width="8" fill="none"/>
+</g>
+<g fill="currentColor"><circle cx="40" cy="309" r="5"/><circle cx="440" cy="245" r="5"/><circle cx="250" cy="430" r="5"/></g>
+</svg>
+</template>
+<script type="application/json" id="data">@@DECK@@</script>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const {title,theme,accent,slides} = JSON.parse($('#data').textContent);
+document.title = title;
+document.body.dataset.theme = theme;
+if (accent) document.body.style.setProperty('--accent',accent);
+const total = slides.reduce((sum,s)=>sum+s.seconds,0);
+const pad = n => String(n).padStart(2,'0');
+const clock = n => Math.floor(n/60)+':'+pad(n%60);
+const zoom=$('dialog');
+zoom.onclick=()=>zoom.close();
+function add(parent,tag,cls,text){
+  const el=document.createElement(tag);
+  el.className=cls;
+  if(text) el.textContent=text;
+  parent.append(el);
+  return el;
+}
+function rows(parent,s){
+  const list=add(parent,'div','rows');
+  s.rows.forEach(([name,desc],n)=>{
+    const entry=add(list,'div','entry');
+    if(s.layout==='steps') add(entry,'span','index',pad(n+1));
+    add(entry,'h2','',name);
+    add(entry,'p','',desc);
+  });
+}
+function picture(parent,item){
+  const fig=add(parent,'figure',item.portrait?'portrait':'');
+  const img=add(fig,'img','');
+  img.alt=item.caption;
+  img.src=item.image;
+  img.tabIndex=0;
+  img.setAttribute('role','button');
+  img.title='화면 확대';
+  img.onclick=()=>{
+    $('dialog img').src=item.image;
+    $('dialog img').alt=item.caption;
+    zoom.showModal();
+  };
+  img.onkeydown=e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();img.click()}
+  };
+  add(fig,'figcaption','',item.caption);
+}
+function breakdown(parent,s){
+  const summary=add(parent,'div','summary');
+  add(summary,'div','value',s.total.toLocaleString('ko-KR'));
+  add(summary,'p','',s.caption);
+  const bar=add(parent,'div','bar');
+  bar.setAttribute('aria-hidden','true');
+  const legend=add(parent,'div','legend');
+  for(const part of s.parts){
+    const fraction=part.count/s.total;
+    add(bar,'span','').style.width=(100*fraction)+'%';
+    const item=add(legend,'div','');
+    add(item,'h2','',part.label);
+    const amount=add(item,'p','',part.count.toLocaleString('ko-KR'));
+    add(amount,'small','',fraction.toLocaleString('ko-KR',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2}));
+  }
+}
+const pages=slides.map((s,i)=>{
+  const hero=['cover','closing'].includes(s.layout);
+  const page=add($('#deck'),'section','page '+s.layout+(s.inverse||hero?' inverse':''));
+  const header=add(page,'header','');
+  add(header,'span','',s.label);
+  add(header,'span','',clock(s.seconds)+'  /  '+clock(total));
+  if(!hero){
+    add(page,'h1','',s.title);
+    if(s.intro) add(page,'p','intro',s.intro);
+  }
+  const body=add(page,'div','body');
+  if(hero){
+    const copy=add(body,'div','');
+    add(copy,'h1','',s.title);
+    if(s.intro) add(copy,'p','intro',s.intro);
+    if(s.layout==='cover') body.append($('#drawing').content.cloneNode(true));
+    else rows(body,s);
+  } else if(s.layout==='evidence'){
+    const copy=add(body,'div','');
+    if(s.quote) add(copy,'blockquote','',s.quote);
+    rows(copy,s);
+    picture(body,s);
+  } else if(s.layout==='gallery'){
+    s.images.forEach(item=>picture(body,item));
+  } else if(s.layout==='breakdown'){
+    breakdown(body,s);
+  } else if(s.layout==='metric'){
+    const copy=add(body,'div','');
+    add(copy,'div','value',s.value);
+    add(copy,'p','caption',s.caption);
+    rows(body,s);
+  } else {
+    if(s.quote) add(body,'blockquote','',s.quote);
+    rows(body,s);
+  }
+  const footer=add(page,'footer','');
+  add(footer,'span','',s.foot || title);
+  add(footer,'b','',pad(i+1));
+  return page;
+});
+let current=0;
+function show(index){
+  current=Math.max(0,Math.min(pages.length-1,index));
+  pages.forEach((p,i)=>p.classList.toggle('active',i===current));
+  const slide=slides[current];
+  const elapsed=slides.slice(0,current+1).reduce((sum,s)=>sum+s.seconds,0);
+  $('#prev').disabled=current===0;
+  $('#next').disabled=current===pages.length-1;
+  $('#pos').textContent=pad(current+1)+' / '+pad(pages.length);
+  $('#progress').max=pages.length;
+  $('#progress').value=current+1;
+  $('#time').textContent='이 장 '+clock(slide.seconds)+'  ·  전체 '+clock(total);
+  $('#panel strong').textContent='발표자 노트  ·  '+clock(elapsed-slide.seconds)+' – '+clock(elapsed)+'  /  '+clock(total);
+  $('#panel p').textContent=slide.notes;
+  $('#panel').scrollTop=$('main').scrollTop=0;
+}
+function notes(){
+  $('#panel').hidden=!$('#panel').hidden;
+  $('#notes').setAttribute('aria-pressed',String(!$('#panel').hidden));
+}
+async function full(){
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    $('#message').textContent='이 브라우저에서는 전체 화면을 사용할 수 없습니다.';
+    setTimeout(()=>$('#message').textContent='',4000);
+  }
+}
+document.addEventListener('fullscreenchange',()=>{
+  $('#full').textContent=document.fullscreenElement?'화면 복귀':'전체 화면';
+  $('#full').setAttribute('aria-pressed',String(!!document.fullscreenElement));
+});
+$('#next').onclick=()=>show(current+1);
+$('#prev').onclick=()=>show(current-1);
+$('#notes').onclick=notes;
+$('#full').onclick=full;
+document.addEventListener('keydown',e=>{
+  if(zoom.open||e.altKey||e.metaKey||e.ctrlKey) return;
+  switch(e.key.toLowerCase()){
+    case 'arrowright': case 'arrowdown': case 'pagedown': show(current+1);break;
+    case ' ': show(current+(e.shiftKey?-1:1));break;
+    case 'arrowleft': case 'arrowup': case 'pageup': show(current-1);break;
+    case 'home': show(0);break;
+    case 'end': show(pages.length-1);break;
+    case 'n': notes();break;
+    case 'f': full();break;
+    case 'escape': if(!$('#panel').hidden) notes();break;
+    default:return;
+  }
+  e.preventDefault();
+});
+show(0);
+</script>
+</body>
+</html>

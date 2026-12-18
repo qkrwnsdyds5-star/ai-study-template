@@ -1,0 +1,7 @@
+interface:
+  display_name: "AI 스터디 HTML 발표"
+  short_description: "실제 개발 기록과 화면으로 오프라인 발표 자료 만들기"
+  default_prompt: "$ai-study-presentation 으로 AI 스터디 발표 자료 만들어 줘."
+
+policy:
+  allow_implicit_invocation: true

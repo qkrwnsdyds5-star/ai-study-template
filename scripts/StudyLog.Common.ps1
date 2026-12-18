@@ -83,10 +83,24 @@ function Test-StudyCwd([string]$cwd, [string]$root) {
     while ($dir -ne $root) {
         $entry = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
         if (-not $entry -or -not $entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-            (Test-Path -LiteralPath (Join-Path $dir '.git'))) { return $false }
+            (Test-Path -LiteralPath (Join-Path $dir '.git')) -or
+            (Test-Path -LiteralPath (Join-Path $dir 'study/INSTALL.local.json'))) { return $false }
         $dir = Split-Path -Parent $dir
     }
     return $true
+}
+
+function Get-StudyInstallation([string]$root) {
+    $stamp = Join-Path $root 'study/INSTALL.local.json'
+    Assert-LocalStudyPath $root $stamp
+    if (![IO.File]::Exists($stamp)) { return }
+    if (!(Test-StudyLocalInput $stamp)) { throw 'Unsafe project installation path.' }
+    $info = Read-StudyJson ([IO.File]::ReadAllText($stamp))
+    if ($info.schema -ne 1 -or $info.projectId -notmatch '^[a-f0-9]{32}$' -or
+        $info.rootHash -ne (Get-StudyKey $root.ToLowerInvariant())) {
+        throw 'Installation belongs to a different path or is invalid. Review local records.'
+    }
+    $info
 }
 
 function Protect-StudyText([string]$text) {

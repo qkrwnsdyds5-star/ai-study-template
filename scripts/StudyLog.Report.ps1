@@ -92,6 +92,75 @@ function Get-StudyScopeUsage($turnUsage, [string[]]$keys) {
     @{ values = $values; responses = $responses; missing = $missing }
 }
 
+function Get-StudyTurnKeys([string]$text) {
+    ($text -split '\r?\n').Trim() | Where-Object { $_ -match '^[a-f0-9]{12}/[a-f0-9]{12}$' } | Sort-Object -Unique
+}
+
+$script:taskLabels = [ordered]@{
+    setup='자동화 설치·유지보수'; development='프로젝트 개발'; report='보고서·작업 기록'
+    notion='Notion 포트폴리오'; presentation='HTML 발표 제작 (기준 시각까지)'; other='기타·미분류'
+}
+
+function Get-StudyTasks($usage, $presentation, $records, $snapshot) {
+    # Use only already deduplicated responses. The legacy system scope is a
+    # cross-reference, not a category. Never infer development from missing tags.
+    $headings = @{setup='설치·유지보수 턴'; report='보고서 턴'; notion='Notion 턴'; presentation='HTML 발표 턴'; other='기타 턴'}
+    $assignments = @{}
+    foreach ($task in $headings.Keys) {
+        foreach ($key in (Get-StudyTurnKeys $presentation[$headings[$task]])) {
+            $assignments[$key] = if ($assignments.ContainsKey($key)) { 'other' } else { $task }
+        }
+    }
+    foreach ($key in (Get-StudyTurnKeys $presentation['발표 대상 턴'])) { $assignments[$key] = 'development' }
+
+    # Old snapshots can contain just the single canonical request. No keyword matching.
+    $requests = @{
+        '기존 AI 스터디 자동화 시스템 적용해 줘'='setup'
+        'AI 스터디 자동화 시스템 업데이트해 줘'='setup'
+        'AI 스터디 자동화 시스템 설치 상태 확인해 줘'='setup'
+        'AI 스터디 보고서 정리해 줘'='report'
+        '이번 프로젝트의 작업 기록을 정리해 줘'='report'
+        'Notion 포트폴리오 만들어 줘'='notion'
+        'Notion 포트폴리오 갱신해 줘'='notion'
+        'Notion 포트폴리오에 새 프로젝트 등록해 줘'='notion'
+        'Notion 포트폴리오 자료만 준비해 줘'='notion'
+        'AI 스터디 발표 자료 만들어 줘'='presentation'
+    }
+    $single = @{}
+    foreach ($r in $records) {
+        if ($r.kind -ne 'prompt' -or $r.turn -notmatch '^[a-f0-9]{12}$') { continue }
+        $key = "$($r.session)/$($r.turn)"
+        $single[$key] = if ($single.ContainsKey($key)) { 'other' } else { $requests[([string]$r.text).Trim().TrimEnd('.')] }
+    }
+    $data = [ordered]@{ cutoff=(Format-StudyTime $snapshot.cutoff); total=$usage.values.total_tokens }
+    foreach ($task in $script:taskLabels.Keys) { $data[$task] = $null }
+    $details = [Collections.Generic.List[string]]::new()
+    $unknownTotal = $false
+    foreach ($key in (@($usage.turns.Keys) + @($assignments.Keys) | Sort-Object -Unique)) {
+        $task = $assignments[$key]
+        $basis = '지정'
+        if (!$task) { $task = $single[$key]; $basis = '단일 요청 일치' }
+        if (!$task -or $task -eq 'other') { $task = 'other'; $basis = '기타·충돌·근거 부족' }
+        $entry = $usage.turns[$key]
+        $value = $entry.values.total_tokens
+        if ($null -ne $value) { $data[$task] += [long]$value }
+        else { $unknownTotal = $true }
+        $details.Add("- $key / $($script:taskLabels[$task]) / $basis / $(if ($null -ne $value) { $value } else { '확인 불가' })")
+    }
+    foreach ($session in $usage.sessions) {
+        if (!$session.responses -and $null -ne $session.values.total_tokens) { $data.other += [long]$session.values.total_tokens }
+    }
+    if ($null -ne $data.total -and $null -eq $data.other -and !$usage.missing -and !$unknownTotal) { $data.other = 0L }
+    @{ summary=[pscustomobject]$data; details=$details.ToArray() }
+}
+
+function Format-StudyTaskRows($summary) {
+    foreach ($task in $script:taskLabels.Keys) {
+        $amount = if ($null -eq $summary.$task) { '확인 불가' } else { '{0:N0}' -f $summary.$task }
+        ,@($script:taskLabels[$task], $amount)
+    }
+}
+
 function Write-StudyFile([string]$root, [string]$path, [string]$body) {
     Assert-LocalStudyPath $root $path
     if ([IO.File]::Exists($path) -and [IO.File]::ReadAllText($path) -ceq $body) { return }
@@ -184,8 +253,14 @@ function Write-StudyReports([string]$root, [string]$study, $records, $usage, $co
     $tech = @($commands | ForEach-Object { $_.tech } | Sort-Object -Unique)
     $toolNames = @($tools | Group-Object text | Sort-Object Name)
     $innerNames = @($innerTools | Group-Object text | Sort-Object Name)
-    $scopeKeys = @(($presentation['발표 대상 턴'] -split '\r?\n').Trim() | Where-Object { $_ -match '^[a-f0-9]{12}/[a-f0-9]{12}$' } | Sort-Object -Unique)
-    $systemKeys = @(($presentation['기록 시스템 턴'] -split '\r?\n').Trim() | Where-Object { $_ -match '^[a-f0-9]{12}/[a-f0-9]{12}$' -and $_ -notin $scopeKeys } | Sort-Object -Unique)
+    $scopeKeys = @(Get-StudyTurnKeys $presentation['발표 대상 턴'])
+    $systemKeys = @(Get-StudyTurnKeys $presentation['기록 시스템 턴'] | Where-Object { $_ -notin $scopeKeys })
+    $tasks = Get-StudyTasks $usage $presentation $rows $snapshot
+    $taskTable = @('### 작업별 관측 토큰', '', '| 작업 | 토큰 |', '|---|---:|')
+    foreach ($pair in (Format-StudyTaskRows $tasks.summary)) { $taskTable += "| $($pair[0]) | $($pair[1]) |" }
+    $taskTable += @("| 전체 관측 | $(Format-StudyTokens $usage.values 'total_tokens') |", '',
+        '발표 제작 중 수집한 값은 초기 구간만 포함합니다. 구형 누계는 기타에 포함하며 사용량 미상은 합계에서 빠집니다. 캐시·추론은 재합산하지 않습니다.',
+        '청구 증빙이 없는 비용은 확인 불가입니다. 비용 근거는 COSTS.md를 참조하세요.', '')
     $focusRows = @($rows | Where-Object { "$($_.session)/$($_.turn)" -in $scopeKeys })
     $focusPrompts = @($focusRows | Where-Object kind -eq 'prompt' | Where-Object { $_.text -notmatch '(?s)^\s*# AGENTS\.md instructions.*<environment_context>' })
     $focusModels = @($focusRows | Where-Object kind -eq 'model')
@@ -193,12 +268,12 @@ function Write-StudyReports([string]$root, [string]$study, $records, $usage, $co
     $focusInner = @($focusRows | Where-Object kind -eq 'inner_tool' | Group-Object text | Sort-Object Name)
     $scopeUsage = Get-StudyScopeUsage $usage.turns $scopeKeys
     $systemUsage = Get-StudyScopeUsage $usage.turns $systemKeys
-    $scopeNote = '작업별 수치는 명시한 턴에 귀속된 고유 응답의 합계입니다. 구형 세션 누계와 미분류 턴은 프로젝트 전체 집계에서 확인합니다.'
+    $scopeNote = '기존 발표 대상과 기록 시스템은 지정 턴의 참고 소계입니다. 작업별 표에 다시 더하지 않습니다.'
     $toolNote = '상위 호출과 내부 호출은 별도 집계이며 두 수를 더해 총 도구 호출 수로 사용하지 않습니다. 내부 호출은 구조화된 결과 또는 파일 변경 이벤트와 연결되는 경우에만 기록합니다. 혼합 호출·가공된 출력 등 연결할 수 없는 기록은 집계에서 제외됩니다.'
     $sourceLabel = if ($snapshot.fixture) { '프로젝트 내부 대체 로그' } else { '이 프로젝트의 로컬 Codex 세션 및 보관된 누적 상태' }
     $snapshotNote = '로그 수집 기준 시각 ' + (Format-StudyTime $snapshot.cutoff) + ". 집계 범위는 $($sourceLabel)입니다. 기준 이후 이벤트는 다음 요청 시 반영합니다."
 
-    $work = @("# $name 작업 기록", '', $snapshotNote, '', '시각은 PC 로컬 시간과 UTC 오프셋으로 표시합니다. 작업 과정은 세션 이벤트에서 가져옵니다.', '', '## 작업 시간순 기록', '')
+    $work = @("# $name 작업 기록", '', $snapshotNote, '') + $taskTable + @('시각은 PC 로컬 시간과 UTC 오프셋으로 표시합니다. 작업 과정은 세션 이벤트에서 가져옵니다.', '', '## 작업 시간순 기록', '')
     foreach ($r in $rows) {
         $detail = switch ($r.kind) {
             'prompt' { "사용자 프롬프트 $($r.key.Substring(7,12)). 원문은 PROMPTS.md에 있습니다." }
@@ -274,6 +349,7 @@ function Write-StudyReports([string]$root, [string]$study, $records, $usage, $co
             $costDoc += "  - $key / 총 $(if ($entry) { Format-StudyTokens $entry.values 'total_tokens' } else { '확인 불가' })"
         }
     }
+    $costDoc += @('') + $taskTable + @('### 턴별 분류 근거', '') + $tasks.details
     $costDoc += @('', '## 세션별 집계 근거', '')
     foreach ($s in $usage.sessions) {
         $parts = foreach ($f in $fieldLabels.Keys) { "$($fieldLabels[$f]) $(Format-StudyTokens $s.values $f)" }
@@ -295,6 +371,8 @@ function Write-StudyReports([string]$root, [string]$study, $records, $usage, $co
     }
     if (-not $focusPrompts.Count) { $report += '발표 대상의 실제 사용자 프롬프트 확인 불가' }
     $report += @('마스킹을 적용한 전체 프롬프트는 [PROMPTS.md](PROMPTS.md)에 있습니다.', '', '## 5. 토큰 사용량 및 발생 비용 (45초)', '')
+    $report += $taskTable
+    $report += '### 기존 지정 범위 (참고)'
     $report += "- 프로젝트 전체 $(Format-StudyTokens $usage.values 'total_tokens') 토큰"
     $report += "- 발표 대상 작업 $(Format-StudyTokens $scopeUsage.values 'total_tokens') 토큰 / 지정 턴 $($scopeKeys.Count)개"
     $report += "- 기록 시스템 작업 $(Format-StudyTokens $systemUsage.values 'total_tokens') 토큰 / 지정 턴 $($systemKeys.Count)개"

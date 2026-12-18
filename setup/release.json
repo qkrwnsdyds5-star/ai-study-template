@@ -1,0 +1,22 @@
+{
+    "version":  "1.0.1",
+    "files":  {
+                  ".agents/skills/ai-study-report/SKILL.md":  "5bb8e1d2859f7c09c4c5369c932aef59eec1c6762f4eb586abf886c80a1737ba",
+                  ".agents/skills/ai-study-notion/SKILL.md":  "13e869bb0b149607667bc669d977a9da54ccae2b3afb65bb8c7db213d4b05203",
+                  ".agents/skills/ai-study-presentation/SKILL.md":  "809947a61205d854e41b9b0b451185c608de4bc716841b3b7189c96c5eb3cc8f",
+                  ".agents/skills/ai-study-presentation/DESIGN.md":  "30a8002c5502f2cb88e264806824528d3cd84f8937969e4509e390885246bbb8",
+                  ".agents/skills/ai-study-presentation/agents/openai.yaml":  "61d585a952bd69c920167ba7a93347cd5ac399fe981e68abcae8b8934e6a89ec",
+                  "scripts/StudyLog.Common.ps1":  "4b7af8180d3acf68542c2625d974bda9a098a01167d09c50a789b50f4cbd6713",
+                  "scripts/StudyLog.Report.ps1":  "824354864505612c8b0d76ca8075577d7d21805b98faf48e6ce052f76c75b730",
+                  "scripts/Update-StudyLog.ps1":  "3729d39b709645e2ffc2efee29022e88642d06dd8a4d17084d0f7ce42cef343f",
+                  "scripts/Test-StudyLog.ps1":  "d08a34d4bcd6c68e5a17ce16d0e6b7336b37b14ae01be337698337f53eafdeb4",
+                  "scripts/Test-StudyPrivacy.ps1":  "da32e044963bcecf3c028830000b2f303409aac41bdb8fd7c2ba3fe9b7d28d0c",
+                  "scripts/Build-StudyPresentation.ps1":  "8288dd357e986c02779f4b528547fd8c6f67d3ad2682e0624015a7f923d210d2",
+                  "scripts/presentation/template.html":  "cdf22d08cbd698982d8577a18560e8e68aa441d757fde8cfcdb5afa6bb844143",
+                  "scripts/StudyNotionLink.ps1":  "87b54ce70790d4695df0d207c5912a2328e7b730e70e6aa4b48bb4ea84a00685",
+                  "docs/study/README.md":  "e8a035f7f76a5091a02bf379f27b5f1de7222b3ede523aad1d6955d641d80198",
+                  "docs/study/PORTFOLIO.template.md":  "d0172d44f1d7c1ebfc26fdedbd5ce44a9ed9412e2e1984c10dbc4509bb61ac3c",
+                  "setup/AGENTS.block.md":  "48f52cd21bd7d48a73df445ed9b772288d9ffd90de7daf9aa84087d9866c7a09",
+                  "setup/gitignore.block":  "bdc3fe68c8a0228864deba4427e961fb24e36977a8a76404cc57ce031f30ce03"
+              }
+}
